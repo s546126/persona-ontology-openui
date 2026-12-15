@@ -10,6 +10,7 @@ import {
   SchemaProposalCardComponent,
   WorkbenchComponent,
 } from "./components";
+import { OntologyGraphComponent } from "./graphComponent";
 
 export const TransitionEntityAction = defineAction({
   name: "TransitionEntity",
@@ -68,6 +69,7 @@ export const ontologyLibrary = createLibrary({
     SchemaProposalCardComponent,
     DeriveWorkflowCardComponent,
     ProgressChartComponent,
+    OntologyGraphComponent,
   ],
   actions: [
     TransitionEntityAction,
@@ -88,6 +90,7 @@ export const ontologyLibrary = createLibrary({
         "SchemaProposalCard",
         "DeriveWorkflowCard",
         "ProgressChart",
+        "OntologyGraph",
       ],
     },
   ],
@@ -103,6 +106,7 @@ export function buildOntologySystemPrompt(schemaSummaryJson: string): string {
       "Reference real spaceId, typeKey, and entityId values from the provided live ontology state.",
       "When proposing a new Space, Type, or Property/Rollup, emit a SchemaProposalCard with a valid JSON string in proposalJson.",
       "When helping break down a Goal, Idea, or Note, include a DeriveWorkflowCard alongside a LifecycleBoard or ProgressChart.",
+      "When the user wants to explore links, provenance, or what needs attention, include OntologyGraph(spaceId, title, typeKey).",
     ],
   });
 

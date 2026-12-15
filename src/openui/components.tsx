@@ -108,11 +108,24 @@ export const WorkbenchComponent = defineComponent({
           </div>
         </div>
         <div className="ou-workbench-body">
-          {Array.isArray(props.children)
-            ? props.children.map((child, idx) => (
-                <React.Fragment key={idx}>{renderNode(child)}</React.Fragment>
-              ))
-            : renderNode(props.children)}
+          {Array.isArray(props.children) && props.children.length > 0 ? (
+            props.children.map((child, idx) => (
+              <React.Fragment key={idx}>{renderNode(child)}</React.Fragment>
+            ))
+          ) : props.children ? (
+            renderNode(props.children)
+          ) : isStreaming ? (
+            <div className="state-panel" role="status">
+              <span className="pulse-dot" />
+              <strong>Streaming the workbench</strong>
+              <p>OpenUI Lang is arriving token by token. Sections appear as soon as they parse.</p>
+            </div>
+          ) : (
+            <div className="state-panel">
+              <strong>This workbench is empty</strong>
+              <p>Ask for a board, a radar, or a schema change and a view will stream in here.</p>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -333,7 +346,11 @@ export const LifecycleBoardComponent = defineComponent({
     if (!space || !typeDef) {
       return (
         <section className="ou-card">
-          <p className="muted">No matching type found for "{props.typeKey}".</p>
+          <div className="state-panel" role="status">
+            <AlertTriangle size={16} />
+            <strong>No type matches “{props.typeKey}”</strong>
+            <p>Pick a type from the space, or stream a schema proposal that adds it.</p>
+          </div>
         </section>
       );
     }
@@ -651,16 +668,47 @@ const InlineEntityTable: React.FC<{
         <table className="ou-table">
           <thead>
             <tr>
-              <th onClick={() => toggleSort("title")} className="sortable">
+              <th
+                tabIndex={0}
+                onClick={() => toggleSort("title")}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    toggleSort("title");
+                  }
+                }}
+                className="sortable"
+              >
                 Title {sortBy === "title" ? (sortDesc ? "↓" : "↑") : ""}
               </th>
               {typeDef.flow && typeDef.flow.length > 0 && (
-                <th onClick={() => toggleSort("status")} className="sortable">
+                <th
+                  tabIndex={0}
+                  onClick={() => toggleSort("status")}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      toggleSort("status");
+                    }
+                  }}
+                  className="sortable"
+                >
                   Status {sortBy === "status" ? (sortDesc ? "↓" : "↑") : ""}
                 </th>
               )}
               {visibleProps.map((p) => (
-                <th key={p.key} onClick={() => toggleSort(p.key)} className="sortable">
+                <th
+                  key={p.key}
+                  tabIndex={0}
+                  onClick={() => toggleSort(p.key)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      toggleSort(p.key);
+                    }
+                  }}
+                  className="sortable"
+                >
                   <span>{p.name}</span>
                   {p.kind === "rollup" && <span className="rollup-tag">∑</span>}
                   {sortBy === p.key ? (sortDesc ? " ↓" : " ↑") : ""}
@@ -672,8 +720,16 @@ const InlineEntityTable: React.FC<{
             {rows.map((e) => (
               <tr
                 key={e.id}
+                tabIndex={0}
+                aria-label={`Inspect ${e.title}`}
                 className={onto.selectedEntityId === e.id ? "selected" : ""}
                 onClick={() => onto.selectEntity(e.id)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onto.selectEntity(e.id);
+                  }
+                }}
               >
                 <td className="ou-td-title">{e.title}</td>
                 {typeDef.flow && typeDef.flow.length > 0 && (
@@ -818,7 +874,11 @@ export const EntityInspectorComponent = defineComponent({
     if (!entity) {
       return (
         <section className="ou-card">
-          <p className="muted">Select any record to inspect its properties, backlinks, and provenance.</p>
+          <div className="state-panel">
+            <GitBranch size={16} />
+            <strong>Nothing selected</strong>
+            <p>Choose a record from the graph, board, or radar to inspect its phase, links, and provenance.</p>
+          </div>
         </section>
       );
     }
@@ -1433,8 +1493,9 @@ export const ProgressChartComponent = defineComponent({
             const pct = Math.round((world.progress(e) ?? 0) * 100);
             const rollupProps = typeDef.props.filter((p) => p.kind === "rollup");
             return (
-              <div
+              <button
                 key={e.id}
+                type="button"
                 className={`ou-progress-item ${onto.selectedEntityId === e.id ? "selected" : ""}`}
                 onClick={() => onto.selectEntity(e.id)}
               >
@@ -1452,7 +1513,7 @@ export const ProgressChartComponent = defineComponent({
                 <div className="ou-progress-track">
                   <div className="ou-progress-fill" style={{ width: `${pct}%` }} />
                 </div>
-              </div>
+              </button>
             );
           })}
           {entities.length === 0 && (

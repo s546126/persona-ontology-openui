@@ -13,10 +13,97 @@ function esc(str: string): string {
   return JSON.stringify(str);
 }
 
-function relDate(daysOffset: number): string {
-  const now = new Date();
+function relDate(daysOffset: number, now: Date = new Date()): string {
   const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + daysOffset));
   return d.toISOString().slice(0, 10);
+}
+
+/** Schema proposal used by the Moving House scenario and the guided demo. */
+export function movingHouseProposal(now: Date = new Date()): SchemaProposal {
+  return {
+    id: "prop-moving-house-v1",
+    title: "Create Space: Moving House Prep",
+    summary:
+      "Adds a complete Moving House Prep ontology with Room, Box, and Task types, bidirectional backlinks, and automatic packing readiness + cost rollups.",
+    action: "create_space",
+    spaceId: "moving-prep",
+    spaceName: "Moving House Prep",
+    spaceIcon: "truck",
+    spaceAbout: "Coordinate rooms, labeled boxes, utility transfers, and moving-day deadlines.",
+    types: [
+      {
+        key: "room",
+        name: "Room",
+        icon: "home",
+        props: [
+          { key: "floor", name: "Floor", kind: "enum", options: ["1F", "2F", "Garage", "Storage"] },
+          { key: "boxes", name: "Boxes", kind: "rollup", via: "box.room", op: "count" },
+          { key: "packed_pct", name: "Packed %", kind: "rollup", via: "box.room", op: "percent_done" },
+        ],
+        card: { pills: ["floor", "boxes"], progress: { of: "packed_pct" } },
+        views: [{ name: "Progress", kind: "progress" }],
+      },
+      {
+        key: "box",
+        name: "Box",
+        icon: "box",
+        flow: [
+          { name: "Empty", phase: "todo" },
+          { name: "Packing", phase: "doing" },
+          { name: "Sealed", phase: "done" },
+          { name: "Donated", phase: "dropped" },
+        ],
+        props: [
+          { key: "room", name: "Room", kind: "relation", target: "room", back: "Boxes" },
+          { key: "fragile", name: "Fragile", kind: "boolean" },
+          { key: "weight", name: "Weight", kind: "number", unit: "kg" },
+          { key: "due", name: "Pack By", kind: "date" },
+        ],
+        card: { pills: ["room", "fragile", "weight", "due"] },
+        views: [{ name: "Board", kind: "board" }, { name: "Table", kind: "table" }],
+      },
+      {
+        key: "move_task",
+        name: "Move Task",
+        icon: "clipboard-check",
+        flow: [
+          { name: "Todo", phase: "todo" },
+          { name: "Doing", phase: "doing" },
+          { name: "Done", phase: "done" },
+          { name: "Skipped", phase: "dropped" },
+        ],
+        props: [
+          { key: "cost", name: "Est. Cost", kind: "number", unit: "$" },
+          { key: "due", name: "Deadline", kind: "date" },
+          { key: "vendor_url", name: "Vendor Link", kind: "url" },
+        ],
+        card: { pills: ["cost", "due"] },
+        views: [{ name: "Board", kind: "board" }],
+      },
+    ],
+    sampleEntities: [
+      { type: "room", title: "Kitchen & Dining", values: { floor: "1F" } },
+      { type: "room", title: "Home Office", values: { floor: "2F" } },
+      {
+        type: "move_task",
+        title: "Transfer Fiber Internet & Electricity",
+        status: "Doing",
+        values: { cost: 65, due: relDate(2, now), vendor_url: "https://example.com/utilities" },
+      },
+      {
+        type: "move_task",
+        title: "Confirm Moving Van Reservation",
+        status: "Todo",
+        values: { cost: 420, due: relDate(4, now) },
+      },
+      {
+        type: "box",
+        title: "Monitor & Audio Gear Box #1",
+        status: "Packing",
+        values: { fragile: true, weight: 14, due: relDate(3, now) },
+      },
+    ],
+  };
 }
 
 export const DEMO_SCENARIOS: DemoScenario[] = [
@@ -78,75 +165,7 @@ export const DEMO_SCENARIOS: DemoScenario[] = [
     badge: "Schema Diff",
     prompt: "Create a Moving House Prep space with rooms, boxes, tasks, and packing rollups",
     buildOpenUILang: () => {
-      const proposal: SchemaProposal = {
-        id: "prop-moving-house-v1",
-        title: "Create Space: Moving House Prep",
-        summary:
-          "Adds a complete Moving House Prep ontology with Room, Box, and Task types, bidirectional backlinks, and automatic packing readiness + cost rollups.",
-        action: "create_space",
-        spaceId: "moving-prep",
-        spaceName: "Moving House Prep",
-        spaceIcon: "truck",
-        spaceAbout: "Coordinate rooms, labeled boxes, utility transfers, and moving-day deadlines.",
-        types: [
-          {
-            key: "room",
-            name: "Room",
-            icon: "home",
-            props: [
-              { key: "floor", name: "Floor", kind: "enum", options: ["1F", "2F", "Garage", "Storage"] },
-              { key: "boxes", name: "Boxes", kind: "rollup", via: "box.room", op: "count" },
-              { key: "packed_pct", name: "Packed %", kind: "rollup", via: "box.room", op: "percent_done" },
-            ],
-            card: { pills: ["floor", "boxes"], progress: { of: "packed_pct" } },
-            views: [{ name: "Progress", kind: "progress" }],
-          },
-          {
-            key: "box",
-            name: "Box",
-            icon: "box",
-            flow: [
-              { name: "Empty", phase: "todo" },
-              { name: "Packing", phase: "doing" },
-              { name: "Sealed", phase: "done" },
-              { name: "Donated", phase: "dropped" },
-            ],
-            props: [
-              { key: "room", name: "Room", kind: "relation", target: "room", back: "Boxes" },
-              { key: "fragile", name: "Fragile", kind: "boolean" },
-              { key: "weight", name: "Weight", kind: "number", unit: "kg" },
-              { key: "due", name: "Pack By", kind: "date" },
-            ],
-            card: { pills: ["room", "fragile", "weight", "due"] },
-            views: [{ name: "Board", kind: "board" }, { name: "Table", kind: "table" }],
-          },
-          {
-            key: "move_task",
-            name: "Move Task",
-            icon: "clipboard-check",
-            flow: [
-              { name: "Todo", phase: "todo" },
-              { name: "Doing", phase: "doing" },
-              { name: "Done", phase: "done" },
-              { name: "Skipped", phase: "dropped" },
-            ],
-            props: [
-              { key: "cost", name: "Est. Cost", kind: "number", unit: "$" },
-              { key: "due", name: "Deadline", kind: "date" },
-              { key: "vendor_url", name: "Vendor Link", kind: "url" },
-            ],
-            card: { pills: ["cost", "due"] },
-            views: [{ name: "Board", kind: "board" }],
-          },
-        ],
-        sampleEntities: [
-          { type: "room", title: "Kitchen & Dining", values: { floor: "1F" } },
-          { type: "room", title: "Home Office", values: { floor: "2F" } },
-          { type: "move_task", title: "Transfer Fiber Internet & Electricity", status: "Doing", values: { cost: 65, due: relDate(2), vendor_url: "https://example.com/utilities" } },
-          { type: "move_task", title: "Confirm Moving Van Reservation", status: "Todo", values: { cost: 420, due: relDate(4) } },
-          { type: "box", title: "Monitor & Audio Gear Box #1", status: "Packing", values: { fragile: true, weight: 14, due: relDate(3) } },
-        ],
-      };
+      const proposal = movingHouseProposal();
 
       return [
         `root = Workbench(`,

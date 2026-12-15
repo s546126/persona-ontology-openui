@@ -4,11 +4,13 @@ import {
   AlertCircle,
   CheckCircle2,
   Code2,
+  Menu,
   Moon,
   Send,
   Settings,
   Sparkles,
   Sun,
+  X,
 } from "lucide-react";
 import {
   applySchemaProposal,
@@ -42,6 +44,9 @@ import {
 import { Sidebar } from "./components/Sidebar";
 import { InspectorDrawer, type ActionLogEntry } from "./components/InspectorDrawer";
 import { SettingsModal } from "./components/SettingsModal";
+import { GraphDock } from "./components/GraphDock";
+import { GuidedDemoBar } from "./components/GuidedDemoBar";
+import { useGuidedPlayback } from "./components/useGuidedPlayback";
 
 export function App() {
   const [base, setBase] = useState<Base>(() => loadBase());
@@ -60,11 +65,16 @@ export function App() {
 
   // UI chrome state
   const [theme, setTheme] = useState<"light" | "dark">("light");
-  const [drawerOpen, setDrawerOpen] = useState<boolean>(true);
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return true;
+    return window.matchMedia("(min-width: 861px)").matches;
+  });
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [byok, setByok] = useState<BYOKConfig>(() => loadBYOKConfig());
   const [toast, setToast] = useState<KernelActionFeedback | null>(null);
   const [actionLog, setActionLog] = useState<ActionLogEntry[]>([]);
+  const [graphFocus, setGraphFocus] = useState<string | null>(null);
+  const [mobileNav, setMobileNav] = useState(false);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -266,9 +276,15 @@ export function App() {
     [base, notify, appendLog]
   );
 
+  const closeMobileNav = () => {
+    if (window.matchMedia("(max-width: 860px)").matches) setMobileNav(false);
+  };
+
   const handleSelectSpace = (spaceId: string) => {
     setActiveSpaceId(spaceId);
     setSelectedEntityId(null);
+    setGraphFocus(null);
+    closeMobileNav();
     const sp = base.spaces.find((s) => s.id === spaceId);
     if (sp) {
       runPrompt(`Open ${sp.name} workspace`, base, spaceId);
@@ -277,13 +293,16 @@ export function App() {
 
   const handleSelectType = (spaceId: string, typeKey: string, typeName: string) => {
     setActiveSpaceId(spaceId);
+    setGraphFocus(typeKey);
+    closeMobileNav();
     const sp = base.spaces.find((s) => s.id === spaceId);
     const code = [
       `root = Workbench(`,
       `  ${JSON.stringify(`${sp?.name ?? "Space"} · ${typeName}`)},`,
       `  ${JSON.stringify(`Interactive ${typeName} workspace with live rollups, backlinks, and lifecycle guardrails.`)},`,
-      `  [board, table, inspector]`,
+      `  [graph, board, table, inspector]`,
       `)`,
+      `graph = OntologyGraph(${JSON.stringify(spaceId)}, ${JSON.stringify(`${typeName} graph`)}, ${JSON.stringify(typeKey)})`,
       `board = LifecycleBoard(${JSON.stringify(spaceId)}, ${JSON.stringify(typeKey)}, ${JSON.stringify(`${typeName} Board`)}, "board")`,
       `table = EntityTable(${JSON.stringify(spaceId)}, ${JSON.stringify(typeKey)}, ${JSON.stringify(`${typeName} Table`)})`,
       `inspector = EntityInspector(${JSON.stringify(spaceId)})`,
@@ -351,7 +370,64 @@ export function App() {
     ]
   );
 
+  const guided = useGuidedPlayback({
+    base,
+    isStreaming,
+    runPrompt: (prompt) => runPrompt(prompt),
+    selectEntity: setSelectedEntityId,
+    setActiveSpaceId,
+    setGraphFocus,
+    transition: handleTransition,
+    derive: handleDerive,
+    applyProposal: handleApplyProposal,
+    notify,
+  });
+
+  const guidedRef = useRef(guided);
+  guidedRef.current = guided;
+  const chromeRef = useRef({ settingsOpen, mobileNav, drawerOpen });
+  chromeRef.current = { settingsOpen, mobileNav, drawerOpen };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = Boolean(
+        target &&
+          (target.tagName === "INPUT" ||
+            target.tagName === "TEXTAREA" ||
+            target.tagName === "SELECT" ||
+            target.isContentEditable)
+      );
+      const player = guidedRef.current;
+      const chrome = chromeRef.current;
+      if (event.key === "Escape") {
+        if (chrome.settingsOpen) {
+          setSettingsOpen(false);
+          return;
+        }
+        if (chrome.mobileNav) {
+          setMobileNav(false);
+          return;
+        }
+        if (player.session) {
+          player.stop();
+          return;
+        }
+        if (chrome.drawerOpen) setDrawerOpen(false);
+        return;
+      }
+      if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
+      if ((event.key === "g" || event.key === "G") && !player.session) {
+        event.preventDefault();
+        player.startAll();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const activeSpace = base.spaces.find((s) => s.id === activeSpaceId) ?? base.spaces[0];
+  const programDrawsGraph = openuiSource.includes("OntologyGraph(");
 
   const handlePromptSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -362,9 +438,16 @@ export function App() {
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#openui-canvas">
+        Skip to workbench
+      </a>
+      {mobileNav && (
+        <button type="button" className="nav-backdrop" aria-label="Close spaces" onClick={() => setMobileNav(false)} />
+      )}
       <Sidebar
         base={base}
         activeSpaceId={activeSpaceId}
+        mobileOpen={mobileNav}
         onSelectSpace={handleSelectSpace}
         onSelectType={handleSelectType}
         onCreateFromTemplate={handleCreateFromTemplate}
@@ -373,6 +456,16 @@ export function App() {
 
       <div className="app-main">
         <header className="app-topbar">
+          <button
+            type="button"
+            className="btn-icon nav-toggle"
+            aria-label={mobileNav ? "Close spaces" : "Open spaces"}
+            aria-expanded={mobileNav}
+            aria-controls="space-nav"
+            onClick={() => setMobileNav((open) => !open)}
+          >
+            {mobileNav ? <X size={16} /> : <Menu size={16} />}
+          </button>
           <form className="command-bar" onSubmit={handlePromptSubmit}>
             <Sparkles size={16} className="icon-accent" />
             <input
@@ -418,20 +511,40 @@ export function App() {
           </div>
         </header>
 
-        {/* Zero-Config Judge Scenario Strip */}
-        <div className="scenario-strip" aria-label="Quick streaming scenarios">
-          {DEMO_SCENARIOS.map((sc) => (
-            <button
-              key={sc.id}
-              type="button"
-              className="scenario-chip"
-              onClick={() => runPrompt(sc.prompt)}
-            >
-              <span className="scenario-badge">{sc.badge}</span>
-              <span>{sc.label}</span>
-            </button>
-          ))}
+        <div className="demo-row">
+          <GuidedDemoBar
+            session={guided.session}
+            onPlayAll={guided.startAll}
+            onPlay={guided.startStory}
+            onPause={guided.pause}
+            onResume={guided.resume}
+            onSkip={guided.skip}
+            onStop={guided.stop}
+          />
+          <div className="scenario-strip" aria-label="Quick streaming scenarios">
+            {DEMO_SCENARIOS.map((sc) => (
+              <button
+                key={sc.id}
+                type="button"
+                className="scenario-chip"
+                onClick={() => runPrompt(sc.prompt)}
+              >
+                <span className="scenario-badge">{sc.badge}</span>
+                <span>{sc.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
+
+        <GraphDock
+          space={activeSpace}
+          focusTypeKey={graphFocus}
+          selectedEntityId={selectedEntityId}
+          suspended={programDrawsGraph}
+          onFocusType={setGraphFocus}
+          onSelectEntity={setSelectedEntityId}
+          onTransition={handleTransition}
+        />
 
         {toast && (
           <div className={`toast-banner toast-${toast.tone}`} role="status">
@@ -441,7 +554,14 @@ export function App() {
         )}
 
         <div className="app-workspace-row">
-          <main className="openui-canvas">
+          <main className="openui-canvas" id="openui-canvas" aria-busy={isStreaming}>
+            {!openuiSource && (
+              <div className="state-panel" role="status">
+                <span className="pulse-dot" />
+                <strong>Composing a workbench</strong>
+                <p>OpenUI Lang is streaming from the ontology. The graph above is already live.</p>
+              </div>
+            )}
             <OntologyProvider value={contextValue}>
               <Renderer
                 response={openuiSource}
