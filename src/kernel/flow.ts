@@ -1,4 +1,4 @@
-// Ordered Lifecycle Flow Engine — 1:1 with Persona pluginkit/spaces/kernel/flow.go
+// Ordered Lifecycle Flow Engine — clean-room TypeScript reimplementation of the public Persona Spaces lifecycle concept
 // Rules:
 // - Main line = non-dropped stages in order; phases never go backwards (todo -> doing -> done).
 // - Single-step only: a record on the main line can move to immediate previous or next stage,

@@ -4,11 +4,24 @@
 >
 > Stop stuffing static cards into chat bubbles. **OpenOntology** pairs Persona's **Schema-Driven 6-Concept Ontology Kernel** with **OpenUI Lang 1.0** (`@openuidev/react-lang` & `@openuidev/lang-core`) so every AI response streams a real, interactive workbench directly wired to a persistent typed ontology.
 
+**Repository:** https://github.com/s546126/persona-ontology-openui · **License:** MIT
+
+![Streaming OpenUI Lang 1.0 workbench](artifacts/01-streaming-workbench.png)
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![Derive + single-step lifecycle with live rollups](artifacts/02-lifecycle-rollups.png) **Derive + single-step lifecycle** — Goal task count and `percent_done` recompute live | ![Illegal jump rejected by the kernel guardrail](artifacts/03-guardrail-backlinks.png) **Kernel guardrail** — `Backlog → Verified` rejected with the allowed next states |
+| ![SchemaProposalCard applied](artifacts/04-schema-proposal-applied.png) **SchemaProposalCard** — one click materializes a new typed Space | ![Dark mode 7-day radar](artifacts/05-dark-mode-radar.png) **Dark mode** — 7-Day Due-Soon Radar across every Space |
+
+All screenshots are produced by `npm run e2e` (headless Chromium against `vite preview`).
+
 ## Why OpenOntology?
 
 Most AI chat apps answer structured requests with static Markdown tables or throwaway UI cards that evaporate the moment you scroll away. OpenOntology closes the loop (**"You tap and click, not just type"**):
 
-1. **Pure TypeScript 6-Concept Ontology Kernel (`src/kernel/`)** — 1:1 faithful implementation of Persona's orthogonal ontology primitives:
+1. **Pure TypeScript 6-Concept Ontology Kernel (`src/kernel/`)** — a clean-room TypeScript reimplementation of the public Persona Spaces orthogonal ontology concepts (no Persona source code is included):
    - **Space** — isolated workspace container with up to 7 types
    - **Type** — schema definition with up to 24 properties, ordered lifecycle, card projection, and 5 view modes (`board`, `table`, `list`, `progress`, `feed`)
    - **Property (8 Kinds)** — `text`, `number`, `boolean`, `date`, `enum`, `url`, `relation`, and computed `rollup` (`count`, `sum`, `avg`, `min`, `max`, `percent_done`)
@@ -47,12 +60,19 @@ npm run dev
 
 Open `http://127.0.0.1:5173` in your browser.
 
-### Run Tests & Production Build
+### Run Tests, Production Build & E2E
 
 ```bash
-npm test
-npm run build
+npm test            # Vitest: kernel + OpenUI renderer tests
+npm run build       # tsc --noEmit && vite build
+npm run e2e         # headless Chromium E2E on vite preview, writes artifacts/*.png
+                    # (CHROME_PATH=/path/to/chrome to override /usr/bin/chromium)
+node scripts/record-demo.mjs /path/outside/repo/demo.mp4   # 1080p H.264 demo (needs ffmpeg)
 ```
+
+The E2E run asserts: token-by-token streaming with 0 parse errors, Derive → rollup & backlink recompute,
+single-step `Todo → Doing → Done` with Goal `percent_done` update, illegal-jump rejection, one-click
+`SchemaProposalCard` apply, dark-mode toggle, and **0 `console.error` / 0 `pageerror`**.
 
 ## Built-in Templates
 
@@ -63,14 +83,24 @@ npm run build
 | **Home Inventory** | Place · Item · Wishlist · Kit | Place value rollups, expiry radar, Wish→Item Derive |
 | **Hackathon Tracker** | Milestone · Feature · Bug · Demo Asset | Burn The Chat sprint board & milestone readiness progress |
 
-## 60-Second Demo Video Storyboard
+## Demo Video (~57 s, 1080p)
 
-- **0:00–0:10 (Hook — Burn The Chat)**: Open OpenOntology. Point out the live token-by-token OpenUI Lang 1.0 stream in the right-side Inspector Drawer rendering a full interactive Goal + Task workbench instead of chat bubbles.
-- **0:10–0:22 (Derive & Live Rollups)**: Click **Derive Task** on `DeriveWorkflowCard`. A new Task spawns with immutable `origin` provenance, auto-links to the Goal, and immediately updates the Goal's task count & completion rollup bar.
-- **0:22–0:34 (Single-Step Lifecycle Guardrail)**: Advance a task one step on `LifecycleBoard` (`Todo → Doing`). Then click `EntityInspector` and attempt an illegal jump (`Todo → Done`) — show the kernel guardrail rejecting it with the exact allowed next states.
-- **0:34–0:46 (AI Schema Diff → One-Click Apply)**: Click the **Create Moving Prep Space** scenario chip. OpenUI streams a `SchemaProposalCard` showing a 3-type diff (`Room`, `Box`, `Move Task` + packing rollups). Click **Apply Schema Change** — the new Space materializes in the sidebar immediately.
-- **0:46–0:55 (7-Day Due-Soon Radar & Evolve Schema)**: Click **7-Day Due-Soon Radar** to see overdue & upcoming deadlines across all spaces, then toggle **Dark Mode** and show the **BYOK Live LLM** modal.
-- **0:55–1:00 (Closing)**: "Typed ontology underneath. Streaming OpenUI Lang 1.0 on top. MIT open-source — clone and run in 10 seconds."
+Recorded end-to-end from the production build with `scripts/record-demo.mjs` (the MP4 itself is distributed separately, not committed):
+
+- **0:00–0:04** Title card.
+- **0:04–0:10** Click a scenario chip — OpenUI Lang 1.0 streams a Goal + Task workbench token-by-token (0 parse errors).
+- **0:10–0:13** **Derive Task** — provenance is kept, the Goal's task-count rollup and backlinks recompute instantly.
+- **0:13–0:19** Single-step lifecycle `Todo → Doing → Done`; Goal `percent_done` jumps 25% → 50%.
+- **0:19–0:29** Kernel guardrail: clicking `Backlog → Verified` is rejected with `Allowed next states: Building, Dropped`.
+- **0:29–0:46** Type a prompt — a `SchemaProposalCard` diff streams in; **Apply Schema Change** materializes the new *Moving House Prep* Space.
+- **0:46–0:53** Cross-space 7-Day Due-Soon Radar, then dark mode.
+- **0:53–0:57** Closing card with the repository URL.
+
+## Clean-room Note
+
+The kernel is an independent TypeScript implementation of the publicly described Persona Spaces concepts
+(Space · Type · Property · Entity · Link/Backlink · Derive, ordered lifecycle). No Persona source code,
+private services, or credentials are included. BYOK keys are kept in browser `sessionStorage` only.
 
 ## License
 

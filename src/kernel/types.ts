@@ -1,5 +1,5 @@
 // Persona Schema-Driven 6-Concept Ontology Kernel — Core Types
-// Faithful 1:1 TypeScript port of Persona's spaces ontology model:
+// Clean-room TypeScript reimplementation of the public Persona Spaces ontology concepts:
 // Space · Type · Property (8 kinds) · Entity · Link (unidirectional storage, bidirectional backlinks) · Derive (immutable provenance)
 
 export const KERNEL_LIMITS = {

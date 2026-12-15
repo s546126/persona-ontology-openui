@@ -1062,6 +1062,13 @@ pre {
   padding: 3px 6px;
   border-radius: 6px;
   min-width: 240px;
+  flex: 1;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.ou-inspector .ou-card-title-group {
+  flex: 1;
+  min-width: 0;
 }
 .ou-title-input:hover,
 .ou-title-input:focus {

@@ -1,4 +1,4 @@
-// Pure Transactional Ontology Kernel Engine — 1:1 with Persona pluginkit/spaces/kernel/edit.go
+// Pure Transactional Ontology Kernel Engine — clean-room TypeScript reimplementation of the public Persona Spaces edit semantics
 // Every mutation returns a new immutable Base snapshot (never mutates inputs in place).
 
 import { checkFlow, findStage, validateTransition } from "./flow";

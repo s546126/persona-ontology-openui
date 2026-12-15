@@ -1,5 +1,5 @@
 // World Index — Bidirectional Backlinks, Dynamic Rollups & 7-Day Due-Soon Radar
-// Faithful 1:1 port of Persona pluginkit/spaces/kernel/world.go + internal/ui/attention.go
+// Clean-room TypeScript reimplementation of the public Persona Spaces world index + due-soon attention concept
 
 import { phaseOfStatus, stagePosition } from "./flow";
 import { formatPropValue } from "./kinds";
@@ -252,7 +252,7 @@ export class World {
   }
 
   /**
-   * 7-Day Due-Soon Radar (exact Persona attention.go algorithm):
+   * 7-Day Due-Soon Radar (due-soon attention rule):
    * - Includes entities whose type has a lifecycle, phase is `todo` or `doing`,
    *   and whose `nextDate` is overdue (< 0 days) or within 0..7 days.
    * - `nextDate`: earliest date property >= today; if all dates have passed, the latest past date.

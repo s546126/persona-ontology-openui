@@ -1,4 +1,4 @@
-// 8 Property Kinds Descriptor & Validator — 1:1 with Persona pluginkit/spaces/kernel/kind.go
+// 8 Property Kinds Descriptor & Validator — clean-room TypeScript reimplementation of the public Persona Spaces property-kind concept
 // Kinds: text | number | boolean | date | enum | url | relation | rollup
 
 import {
