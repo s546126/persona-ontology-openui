@@ -11,6 +11,7 @@ import {
   type SchemaProposal,
 } from "../src/kernel";
 import { OntologyProvider, ontologyLibrary, type OntologyContextValue } from "../src/openui";
+import { GuidedDemoBar } from "../src/components/GuidedDemoBar";
 import { DEMO_SCENARIOS } from "../src/streaming";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -156,6 +157,118 @@ describe("OpenUI Lang 1.0 Streaming Parser & Interactive Workbench Renderer", ()
     const movingSpace = base.spaces.find((s) => s.id === "moving-prep")!;
     expect(movingSpace.types).toHaveLength(3);
     expect(movingSpace.entities.length).toBeGreaterThanOrEqual(5);
+
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it("renders OntologyGraph, drills into a record or link, and applies a legal transition", async () => {
+    let base: Base = createDefaultBase(new Date("2026-12-14T12:00:00Z"));
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const code = [
+      `root = Workbench("Graph workbench", "Drill down", [graph])`,
+      `graph = OntologyGraph("projects", "Projects graph", "goal")`,
+    ].join("\n");
+
+    const render = () => {
+      const ctx = makeContext(() => base, (next) => {
+        base = next;
+      });
+      root.render(
+        <OntologyProvider value={ctx}>
+          <Renderer response={code} library={ontologyLibrary} />
+        </OntologyProvider>
+      );
+    };
+
+    await act(async () => {
+      render();
+    });
+
+    expect(container.textContent).toContain("Projects graph");
+    expect(container.textContent).toContain("Needs attention");
+
+    const goalButton = Array.from(container.querySelectorAll("button")).find((button) =>
+      button.getAttribute("aria-label") === "Inspect Launch OpenOntology v1.0"
+    );
+    expect(goalButton).toBeTruthy();
+    await act(async () => {
+      goalButton!.click();
+    });
+    expect(container.textContent).toContain("Lifecycle");
+    expect(container.textContent).toContain("Derived from");
+
+    const link = Array.from(container.querySelectorAll("button")).find((button) =>
+      button.getAttribute("aria-label")?.startsWith("Link Derived from:")
+    );
+    expect(link).toBeTruthy();
+    await act(async () => {
+      link!.click();
+    });
+    expect(container.textContent).toContain("Provenance");
+
+    const stage = container.querySelector("[data-graph-stage]") as HTMLElement;
+    stage.focus();
+    await act(async () => {
+      stage.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+
+    await act(async () => {
+      render();
+    });
+    const advance = Array.from(container.querySelectorAll("button")).find((button) =>
+      button.getAttribute("aria-label") === "Move Launch OpenOntology v1.0 to Achieved"
+    );
+    expect(advance).toBeTruthy();
+    await act(async () => {
+      advance!.click();
+    });
+
+    const goal = base.spaces
+      .find((space) => space.id === "projects")!
+      .entities.find((entity) => entity.title.includes("Launch OpenOntology"));
+    expect(goal?.status).toBe("Achieved");
+
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it("starts the guided demo from the story switcher", async () => {
+    const onPlayAll = vi.fn();
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <GuidedDemoBar
+          session={null}
+          onPlayAll={onPlayAll}
+          onPlay={() => {}}
+          onPause={() => {}}
+          onResume={() => {}}
+          onSkip={() => {}}
+          onStop={() => {}}
+        />
+      );
+    });
+
+    expect(container.textContent).toContain("Goal → Done");
+    expect(container.textContent).toContain("Needs attention");
+    expect(container.textContent).toContain("Guardrail → Space");
+    const play = Array.from(container.querySelectorAll("button")).find((button) =>
+      button.textContent?.includes("Play guided demo")
+    );
+    await act(async () => {
+      play!.click();
+    });
+    expect(onPlayAll).toHaveBeenCalledOnce();
 
     await act(async () => {
       root.unmount();

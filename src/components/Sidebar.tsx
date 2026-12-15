@@ -19,6 +19,7 @@ import {
 interface SidebarProps {
   base: Base;
   activeSpaceId: string;
+  mobileOpen?: boolean;
   onSelectSpace: (spaceId: string) => void;
   onSelectType: (spaceId: string, typeKey: string, typeName: string) => void;
   onCreateFromTemplate: (key: TemplateMeta["key"]) => void;
@@ -43,6 +44,7 @@ function spaceIcon(icon?: string) {
 export const Sidebar: React.FC<SidebarProps> = ({
   base,
   activeSpaceId,
+  mobileOpen = false,
   onSelectSpace,
   onSelectType,
   onCreateFromTemplate,
@@ -52,7 +54,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const activeSpace = base.spaces.find((s) => s.id === activeSpaceId) ?? base.spaces[0];
 
   return (
-    <aside className="app-sidebar">
+    <aside id="space-nav" className={`app-sidebar ${mobileOpen ? "mobile-open" : ""}`}>
       <div className="sidebar-brand">
         <div className="brand-mark">
           <Layers size={18} />

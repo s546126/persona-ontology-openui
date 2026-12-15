@@ -17,6 +17,18 @@
 
 All screenshots are produced by `npm run e2e` (headless Chromium against `vite preview`).
 
+## Judge quick start
+
+Open the app and the ontology graph is already live — no API key, no seed step.
+
+1. `npm install && npm run dev`, then open the local URL Vite prints.
+2. The graph shows every type, record, and link in the active space. **Needs attention** is derived from lifecycle phase plus the 7-day due window. Click a record, a type, or a link.
+3. Press **Play guided demo** (or `G`) to run three stories back to back:
+   - **Goal → Done** — derive a task with provenance, then walk Todo → Doing → Done while the goal rollup updates.
+   - **Needs attention** — select the most urgent open record on the radar and advance it one legal step.
+   - **Guardrail → Space** — `Backlog → Verified` is rejected, the legal step lands, then one click materializes Moving House Prep.
+4. The scenario chips under the player jump straight to any workbench. Reset Demo Kernel in the sidebar restores the factory spaces.
+
 ## Why OpenOntology?
 
 Most AI chat apps answer structured requests with static Markdown tables or throwaway UI cards that evaporate the moment you scroll away. OpenOntology closes the loop (**"You tap and click, not just type"**):
@@ -30,12 +42,15 @@ Most AI chat apps answer structured requests with static Markdown tables or thro
    - **Derive & Immutable Provenance** — spawn a record of another type from an existing record while carrying over compatible properties, auto-linking relations, and preserving immutable `origin` provenance
    - **Ordered Single-Step Lifecycle** — `todo → doing → done / dropped`; main-line transitions advance or retreat one step at a time (illegal cross-stage jumps are rejected with explicit valid target stages)
    - **7-Day Due-Soon Radar** — computed automatically from schema date fields across all open lifecycle records
+   - **Derived attention** — `Needs attention` is computed (never stored) from an open phase plus a date that is overdue or inside 7 days (`src/kernel/graph.ts`)
 
 2. **OpenUI Lang 1.0 Custom Workbench Library (`src/openui/`)** — registered via `defineComponent`, `defineAction`, and `createLibrary` from `@openuidev/react-lang`:
-   - `Workbench`, `OntologyOverview`, `LifecycleBoard`, `EntityTable`, `EntityInspector`, `SchemaProposalCard`, `DeriveWorkflowCard`, `ProgressChart`
+   - `Workbench`, `OntologyGraph`, `OntologyOverview`, `LifecycleBoard`, `EntityTable`, `EntityInspector`, `SchemaProposalCard`, `DeriveWorkflowCard`, `ProgressChart`
+   - `OntologyGraph` is also the always-on explorer above the streamed workbench. Click a type, record, or link to drill into related objects, phase, needs-attention, and a legal lifecycle step. Arrow keys move; Enter inspects.
    - Every click inside the OpenUI-rendered interface immediately mutates the persistent kernel, recomputes backlinks & rollups globally, and logs the action in the right-side Inspector Drawer.
 
-3. **Zero-Config Streaming Demo + Optional BYOK Mode (`src/streaming/`)**:
+3. **Zero-Config Streaming Demo + Guided Playback + Optional BYOK (`src/streaming/`)**:
+   - **Guided demo**: three end-to-end stories (`src/streaming/guided.ts`) drive the same kernel handlers as the buttons — derive, transition, guardrail rejection, and schema apply — with pause, skip, and stop.
    - **Default Demo Stream Mode**: 6 built-in real-world scenarios stream valid OpenUI Lang 1.0 token-by-token through the official OpenUI parser — zero API keys required for judges.
    - **Optional BYOK Mode**: Connect any OpenUI Cloud or OpenAI-compatible SSE endpoint + API key (kept strictly in browser session memory).
 
@@ -43,10 +58,10 @@ Most AI chat apps answer structured requests with static Markdown tables or thro
 
 ```mermaid
 flowchart LR
-  User["User Prompt / Scenario Chip"] --> Engine["Dual-Mode Streaming Engine\n(Zero-Config Demo Stream | BYOK SSE)"]
+  User["Prompt / Scenario Chip / Guided Demo"] --> Engine["Dual-Mode Streaming Engine\n(Zero-Config Demo Stream | BYOK SSE)"]
   Engine -- "Token-by-token\nOpenUI Lang 1.0" --> Renderer["@openuidev/react-lang\n<Renderer /> + createLibrary()"]
-  Renderer --> Components["8 Custom Ontology Components\nOverview · Board · Table · Inspector\nSchemaProposal · Derive · Progress"]
-  Components -- "Tap / Click Mutations\n(Transition · Derive · Apply Diff · Edit)" --> Kernel["Pure TS Ontology Kernel\n6 Concepts · 8 Prop Kinds\nSingle-Step Flow · Rollups · Backlinks"]
+  Renderer --> Components["OpenUI Ontology Components\nGraph · Overview · Board · Table\nInspector · SchemaProposal · Derive · Progress"]
+  Components -- "Tap / Click Mutations\n(Transition · Derive · Apply Diff · Edit)" --> Kernel["Pure TS Ontology Kernel\n6 Concepts · 8 Prop Kinds\nSingle-Step Flow · Rollups · Backlinks · Derived Attention"]
   Kernel -- "Live World Index +\n7-Day Due-Soon Radar" --> Components
   Kernel <--> Storage["LocalStorage Persistence\n+ 4 Built-in Templates"]
 ```
@@ -63,7 +78,7 @@ Open `http://127.0.0.1:5173` in your browser.
 ### Run Tests, Production Build & E2E
 
 ```bash
-npm test            # Vitest: kernel + OpenUI renderer tests
+npm test            # Vitest: kernel, graph attention, guided stories, OpenUI renderer
 npm run build       # tsc --noEmit && vite build
 npm run e2e         # headless Chromium E2E on vite preview, writes artifacts/*.png
                     # (CHROME_PATH=/path/to/chrome to override /usr/bin/chromium)
